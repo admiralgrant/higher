@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Higher — Listen. Support. Elevate.</title>
-<meta name="description" content="Higher is the home for gospel and Christian music. Stream free, tip artists directly, buy tracks you love." />
+<meta name="description" content="Higher is the home for gospel and Christian music. Stream free, send gifts directly to artists, buy tracks you love." />
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#0b0716" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Higher — Listen. Support. Elevate." />
-<meta property="og:description" content="Stream gospel and Christian music free. Tip artists directly, buy tracks you love." />
+<meta property="og:description" content="Stream gospel and Christian music free. Send gifts to artists, buy tracks you love." />
 <meta property="og:url" content="https://admiralgrant.github.io/higher/" />
 <meta property="og:image" content="https://admiralgrant.github.io/higher/icon-512.png" />
 <link rel="icon" href="icon-192.png" type="image/png" />
@@ -95,12 +95,13 @@
     <div class="panel">
       <h3>Earnings</h3>
       <div class="stat-row">
-        <div class="stat"><b id="stTips">0</b><span>Tips received</span></div>
+        <div class="stat"><b id="stGifts">0</b><span>Gifts received</span></div>
         <div class="stat"><b id="stSales">0</b><span>Sales</span></div>
         <div class="stat"><b id="stNet">0</b><span>Your share</span></div>
         <div class="stat"><b id="stPlays">0</b><span>Total plays</span></div>
       </div>
-      <p class="muted small">You keep 80% of every tip and sale. Higher keeps 20% to run the platform.</p>
+      <p class="muted small">You keep 80% of every gift and sale. Higher keeps 20% to run the platform.</p>
+      <div id="stGiftList" class="muted small"></div>
     </div>
     <div class="panel">
       <h3>Your profile</h3>
@@ -181,20 +182,24 @@
     <div class="panel">
       <p class="muted">Higher is the home for gospel and Christian music — and for spoken-word artists, poets and ministers whose words deserve a stage.</p>
       <p class="muted">Most artists never see a studio. So Higher is built so you don't need one: record straight from your phone, let the app clean up the noise, balance the sound and lift the loudness, and share your work with the world in minutes.</p>
-      <p class="muted">Artists upload for free. Fans stream for free. When a fan tips an artist or buys a track, the artist keeps <b>80%</b> and Higher keeps 20% to run the platform. Money flows directly from fan to artist through Paystack — Higher never holds anyone's funds.</p>
-      <p class="muted">Every listen, every tip and every sale goes straight back into the voices carrying the word.</p>
+      <p class="muted">Artists upload for free. Fans stream for free. When a fan sends a gift or buys a track, the artist keeps <b>80%</b> and Higher keeps 20% to run the platform. Money flows directly from fan to artist through Paystack — Higher never holds anyone's funds.</p>
+      <p class="muted">Every listen, every gift and every sale goes straight back into the voices carrying the word.</p>
     </div>
   </section>
 
   <!-- MODALS -->
-  <div id="tipModal" class="modal hidden">
+  <div id="giftModal" class="modal hidden">
     <div class="modal-card">
-      <button class="ghost-btn" data-close="tipModal">Close</button>
-      <h2>Tip <span id="tipName">this artist</span></h2>
-      <p class="muted small">100% goes to the artist. Higher keeps 20% of the tip as its fee.</p>
-      <input id="tipAmount" type="number" min="100" placeholder="Amount in naira (min 100)" />
-      <button id="tipPay" class="gold-btn">Pay with Paystack</button>
-      <p id="tipMsg" class="feedback"></p>
+      <button class="ghost-btn" data-close="giftModal">Close</button>
+      <h2>Send a gift to <span id="giftName">this artist</span></h2>
+      <p class="muted small">Gifts go straight to the artist through Paystack. They keep 80%, Higher keeps 20% to run the platform.</p>
+      <div id="giftGrid" class="gift-grid"></div>
+      <div class="offering">
+        <p class="muted small">Or send an <b>Offering</b> of your own choosing — any amount from ₦10,000.</p>
+        <input id="giftCustom" type="number" min="10000" placeholder="Amount (min ₦10,000)" />
+      </div>
+      <button id="giftPay" class="gold-btn" disabled>Choose a gift to continue</button>
+      <p id="giftMsg" class="feedback"></p>
     </div>
   </div>
   <div id="buyModal" class="modal hidden">

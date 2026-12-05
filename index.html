@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Higher — Listen. Support. Elevate.</title>
+<meta name="description" content="Higher is the home for gospel and Christian music. Stream free, tip artists directly, buy tracks you love." />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0b0716" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Higher — Listen. Support. Elevate." />
+<meta property="og:description" content="Stream gospel and Christian music free. Tip artists directly, buy tracks you love." />
+<meta property="og:url" content="https://admiralgrant.github.io/higher/" />
+<meta property="og:image" content="https://admiralgrant.github.io/higher/icon-512.png" />
+<link rel="icon" href="icon-192.png" type="image/png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+<main id="app">
+
+  <!-- HOME -->
+  <section id="home" class="screen hidden">
+    <header class="top">
+      <div>
+        <p class="eyebrow">Higher</p>
+        <h1>Listen. Support. Elevate.</h1>
+      </div>
+      <button id="hMenu" class="ghost-btn">Menu</button>
+    </header>
+    <div class="menu hidden" id="menu">
+      <button id="mProfile">My account</button>
+      <button id="mStudio">Artist studio</button>
+      <button id="mLogin">Sign in / Create account</button>
+      <button id="mLogout">Sign out</button>
+      <button id="mAbout">About Higher</button>
+    </div>
+    <div class="search-row">
+      <input id="hSearch" placeholder="Search songs or artists" />
+      <div class="chips" id="hSort">
+        <button class="chip active" data-sort="latest">Latest</button>
+        <button class="chip" data-sort="plays">Trending</button>
+      </div>
+    </div>
+    <div id="hArtistsWrap">
+      <h2 class="section-title">Artists</h2>
+      <div id="hArtists" class="artist-row"></div>
+    </div>
+    <h2 class="section-title">Songs</h2>
+    <div id="hTracks" class="track-list"></div>
+    <p id="hEmpty" class="muted hidden">Nothing here yet. Artists, upload the first song.</p>
+  </section>
+
+  <!-- ARTIST -->
+  <section id="artist" class="screen hidden">
+    <button class="back" data-back="home">Back</button>
+    <div id="aHeader" class="artist-hero"></div>
+    <h2 class="section-title">Songs</h2>
+    <div id="aTracks" class="track-list"></div>
+  </section>
+
+  <!-- AUTH -->
+  <section id="auth" class="screen hidden">
+    <button class="back" data-back="home">Back</button>
+    <p class="eyebrow">Higher</p>
+    <h2>Welcome in</h2>
+    <div class="tabs">
+      <button id="tabLogin" class="tab active">Sign in</button>
+      <button id="tabRegister" class="tab">Create account</button>
+    </div>
+    <div id="authLogin" class="auth-box">
+      <input id="lEmail" type="email" placeholder="Email address" autocomplete="email" />
+      <input id="lPassword" type="password" placeholder="Password" autocomplete="current-password" />
+      <button id="lBtn" class="gold-btn">Sign in</button>
+    </div>
+    <div id="authRegister" class="auth-box hidden">
+      <input id="rName" placeholder="Your name" autocomplete="name" />
+      <input id="rEmail" type="email" placeholder="Email address" autocomplete="email" />
+      <input id="rPassword" type="password" placeholder="Password (min 6 characters)" autocomplete="new-password" />
+      <label class="check"><input type="checkbox" id="rArtist" /> I'm an artist — let me upload music</label>
+      <button id="rBtn" class="gold-btn">Create account</button>
+    </div>
+    <p id="authMsg" class="feedback"></p>
+  </section>
+
+  <!-- STUDIO -->
+  <section id="studio" class="screen hidden">
+    <button class="back" data-back="home">Back</button>
+    <p class="eyebrow">Artist studio</p>
+    <h2 id="stName">Your music</h2>
+    <div class="panel">
+      <h3>Earnings</h3>
+      <div class="stat-row">
+        <div class="stat"><b id="stTips">0</b><span>Tips received</span></div>
+        <div class="stat"><b id="stSales">0</b><span>Sales</span></div>
+        <div class="stat"><b id="stNet">0</b><span>Your share</span></div>
+        <div class="stat"><b id="stPlays">0</b><span>Total plays</span></div>
+      </div>
+      <p class="muted small">You keep 80% of every tip and sale. Higher keeps 20% to run the platform.</p>
+    </div>
+    <div class="panel">
+      <h3>Your profile</h3>
+      <input id="stStage" placeholder="Stage name" />
+      <input id="stGenre" placeholder="Genre (e.g. Gospel, Worship, Afro-Gospel)" />
+      <textarea id="stBio" placeholder="Tell listeners about your ministry or sound (optional)"></textarea>
+      <div class="row">
+        <button id="stSaveProfile" class="gold-btn">Save profile</button>
+        <label class="ghost-btn file-btn">Upload photo<input id="stAvatar" type="file" accept="image/*" hidden /></label>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Upload a song</h3>
+      <input id="upTitle" placeholder="Song title" />
+      <input id="upGenre" placeholder="Genre" />
+      <input id="upPrice" type="number" min="0" max="100000" placeholder="Download price in naira (0 = free)" />
+      <label class="ghost-btn file-btn">Choose audio (MP3, M4A, WAV)<input id="upAudio" type="file" accept="audio/*" hidden /></label>
+      <span id="upAudioName" class="muted small"></span>
+      <label class="ghost-btn file-btn">Cover art (optional)<input id="upCover" type="file" accept="image/*" hidden /></label>
+      <span id="upCoverName" class="muted small"></span>
+      <button id="upBtn" class="gold-btn">Upload song</button>
+      <p id="upMsg" class="feedback"></p>
+    </div>
+    <div class="panel">
+      <h3>Your songs</h3>
+      <div id="stTracks" class="track-list"></div>
+      <p id="stEmpty" class="muted small hidden">Nothing uploaded yet.</p>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about" class="screen hidden">
+    <button class="back" data-back="home">Back</button>
+    <p class="eyebrow">Higher</p>
+    <h2>How it works</h2>
+    <div class="panel">
+      <p class="muted">Higher is the home for gospel and Christian music. Artists upload their songs for free. Fans stream for free.</p>
+      <p class="muted">When a fan tips an artist or buys a track, the artist keeps <b>80%</b> and Higher keeps 20% to run the platform and pay its bills.</p>
+      <p class="muted">Your money goes directly from you to the artist through Paystack. Higher never holds your funds.</p>
+    </div>
+  </section>
+
+  <!-- MODALS -->
+  <div id="tipModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="ghost-btn" data-close="tipModal">Close</button>
+      <h2>Tip <span id="tipName">this artist</span></h2>
+      <p class="muted small">100% goes to the artist. Higher keeps 20% of the tip as its fee.</p>
+      <input id="tipAmount" type="number" min="100" placeholder="Amount in naira (min 100)" />
+      <button id="tipPay" class="gold-btn">Pay with Paystack</button>
+      <p id="tipMsg" class="feedback"></p>
+    </div>
+  </div>
+  <div id="buyModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="ghost-btn" data-close="buyModal">Close</button>
+      <h2>Buy <span id="buyTitle">track</span></h2>
+      <p class="muted small" id="buyMeta"></p>
+      <button id="buyPay" class="gold-btn">Pay with Paystack</button>
+      <p id="buyMsg" class="feedback"></p>
+    </div>
+  </div>
+
+  <!-- PLAYER BAR -->
+  <div id="player" class="player hidden">
+    <div id="pCover" class="p-cover"></div>
+    <div class="p-info">
+      <b id="pTitle"></b>
+      <span id="pArtist"></span>
+    </div>
+    <button id="pToggle" class="p-btn"></button>
+    <input id="pSeek" class="p-seek" type="range" min="0" max="100" value="0" />
+  </div>
+  <div id="toast" class="toast hidden"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

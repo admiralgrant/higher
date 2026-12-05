@@ -18,6 +18,13 @@
     play: '<path d="M8 5v14l11-7z"/>',
     pause: '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>',
     heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M12 8s-1.5-6-4.5-5.5C5 3.2 5.5 7.5 12 8Zm0 0s1.5-6 4.5-5.5C19 3.2 18.5 7.5 12 8Z"/>',
+    note1: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    chord: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M14 9h6M14 13h4" stroke-width="1.2"/>',
+    verse: '<path d="M4 6h16M4 10h16M4 14h12M4 18h8"/>',
+    chorus: '<path d="M3 12h3l2-6 4 12 3-9 2 3h4"/>',
+    bridge: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M7 3c2 0 2 4 0 4M7 8v2" stroke-width="1.4"/>',
+    anthem: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
     cart: '<circle cx="9" cy="21" r="1.6"/><circle cx="19" cy="21" r="1.6"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L22 7H6"/>',
     note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
     user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
@@ -148,7 +155,7 @@
         <span class="price-tag">${t.price_ngn > 0 ? fmtN(t.price_ngn) : "Free"}</span>
         <div class="t-actions">
           ${t.price_ngn > 0 ? `<button class="mini-btn buy" data-id="${t.id}" title="Buy">${IC("cart")}</button>` : ""}
-          <button class="mini-btn tip-track" data-artist="${t.artist_id}" data-name="${esc(t.stage_name)}" title="Tip artist">${IC("heart")}</button>
+          <button class="mini-btn gift-track" data-artist="${t.artist_id}" data-name="${esc(t.stage_name)}" title="Send a gift">${IC("gift")}</button>
         </div>
       </div>`).join("");
     container.querySelectorAll(".track").forEach((el) => el.addEventListener("click", (e) => {
@@ -156,7 +163,7 @@
       playTrack({ id: Number(el.dataset.id), title: el.dataset.title, stage_name: el.dataset.artist, has_cover: !!el.dataset.cover, artist_id: Number(el.dataset.artistId) });
     }));
     container.querySelectorAll(".buy").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); openBuy(Number(b.dataset.id)); }));
-    container.querySelectorAll(".tip-track").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); openTip(Number(b.dataset.artist), b.dataset.name); }));
+    container.querySelectorAll(".gift-track").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); openGift(Number(b.dataset.artist), b.dataset.name); }));
   }
 
   // ---------- player ----------
@@ -194,24 +201,86 @@
           <h2>${esc(d.artist.stage_name)}</h2>
           ${d.artist.genre ? `<span class="genre-chip">${esc(d.artist.genre)}</span>` : ""}
           ${d.artist.bio ? `<p class="muted small">${esc(d.artist.bio)}</p>` : ""}
-          <button class="gold-btn tip-inline" id="aTip">Tip this artist</button>
+          <button class="gold-btn tip-inline" id="aGift">Send a gift</button>
         </div>`;
-      $("aTip").addEventListener("click", () => openTip(id, d.artist.stage_name));
+      $("aGift").addEventListener("click", () => openGift(id, d.artist.stage_name));
       renderTracks($("aTracks"), d.tracks, false);
       show("artist");
     } catch (e) { toast(e.message); }
   }
 
-  // ---------- tip / buy ----------
-  let tipTarget = null, buyTarget = null;
-  function openTip(artistId, name) {
-    if (!me) { toast("Sign in to tip an artist."); show("auth"); return; }
-    tipTarget = artistId;
-    $("tipName").textContent = name || "this artist";
-    $("tipAmount").value = "";
-    $("tipMsg").textContent = "";
-    $("tipModal").classList.remove("hidden");
+  // ---------- gifts ----------
+  const GIFTS = [
+    { name: "Note", naira: 500, icon: "note1" },
+    { name: "Chord", naira: 1000, icon: "chord" },
+    { name: "Verse", naira: 3000, icon: "verse" },
+    { name: "Chorus", naira: 5000, icon: "chorus" },
+    { name: "Bridge", naira: 7000, icon: "bridge" },
+    { name: "Anthem", naira: 10000, icon: "anthem" },
+  ];
+  let giftTarget = null, giftChoice = null; // {name, naira} | null
+  function openGift(artistId, name) {
+    if (!me) { toast("Sign in to send a gift."); show("auth"); return; }
+    giftTarget = artistId;
+    giftChoice = null;
+    $("giftName").textContent = name || "this artist";
+    $("giftGrid").innerHTML = GIFTS.map((g) => `
+      <button class="gift-tier" data-name="${g.name}" data-naira="${g.naira}">
+        ${IC(g.icon)}<b>${g.name}</b><span>${fmtN(g.naira)}</span>
+      </button>`).join("");
+    $("giftGrid").querySelectorAll(".gift-tier").forEach((b) => b.addEventListener("click", () => {
+      $("giftGrid").querySelectorAll(".gift-tier").forEach((x) => x.classList.remove("picked"));
+      b.classList.add("picked");
+      giftChoice = { name: b.dataset.name, naira: Number(b.dataset.naira) };
+      $("giftCustom").value = "";
+      $("giftPay").disabled = false;
+      $("giftPay").textContent = `Send ${b.dataset.name} · ${fmtN(b.dataset.naira)}`;
+    }));
+    $("giftCustom").value = "";
+    $("giftPay").disabled = true;
+    $("giftPay").textContent = "Choose a gift to continue";
+    $("giftMsg").textContent = "";
+    $("giftModal").classList.remove("hidden");
   }
+  function giftAmount() {
+    const custom = Number($("giftCustom").value);
+    if ($("giftCustom").value && !isNaN(custom)) return { name: "Offering", naira: custom };
+    return giftChoice;
+  }
+  $("giftCustom").addEventListener("input", () => {
+    const v = Number($("giftCustom").value);
+    if ($("giftCustom").value && !isNaN(v) && v >= 10000) {
+      giftChoice = null;
+      $("giftGrid").querySelectorAll(".gift-tier").forEach((x) => x.classList.remove("picked"));
+      $("giftPay").disabled = false;
+      $("giftPay").textContent = `Send Offering · ${fmtN(v)}`;
+    } else if (!($("giftCustom").value)) {
+      $("giftPay").disabled = !giftChoice;
+      $("giftPay").textContent = giftChoice ? `Send ${giftChoice.name} · ${fmtN(giftChoice.naira)}` : "Choose a gift to continue";
+    } else {
+      $("giftPay").disabled = true;
+      $("giftPay").textContent = "Offering must be at least ₦10,000";
+    }
+  });
+  $("giftPay").addEventListener("click", async () => {
+    const g = giftAmount();
+    if (!g) return;
+    if (g.naira < 10000) { /* tier gift always ok */ }
+    if (g.naira > 100000) {
+      if (!confirm(`Send an Offering of ${fmtN(g.naira)}? Please confirm this amount is correct.`)) return;
+    }
+    $("giftMsg").textContent = "";
+    try {
+      const cfg = await api("/payconfig");
+      if (!cfg.enabled) { $("giftMsg").textContent = "Gifts are in demo mode. Live gifts start once Paystack keys are connected."; $("giftMsg").className = "feedback bad"; return; }
+      const d = await api("/checkout", { method: "POST", body: JSON.stringify({ kind: "tip", artist_id: giftTarget, amount: g.naira, gift: g.name }) });
+      $("giftMsg").textContent = "Opening secure payment in a new tab…";
+      const w = window.open(d.authorization_url, "_blank");
+      if (!w) location.href = d.authorization_url;
+    } catch (e) { $("giftMsg").textContent = e.message; $("giftMsg").className = "feedback bad"; }
+  });
+  // ---------- tip / buy (legacy ids kept for buy) ----------
+  let buyTarget = null;
   function openBuy(trackId) {
     if (!me) { toast("Sign in to buy tracks."); show("auth"); return; }
     buyTarget = trackId;
@@ -222,20 +291,18 @@
     $("buyModal").classList.remove("hidden");
   }
   document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => $(b.dataset.close).classList.add("hidden")));
-  async function doCheckout(kind, msgEl) {
+  async function doCheckout(msgEl) {
     msgEl.textContent = "";
     try {
       const cfg = await api("/payconfig");
       if (!cfg.enabled) { msgEl.textContent = "Payments are in demo mode. Live payments start once Paystack keys are connected."; msgEl.className = "feedback bad"; return; }
-      const body = kind === "tip" ? { kind: "tip", artist_id: tipTarget, amount: parseInt($("tipAmount").value, 10) } : { kind: "buy", track_id: buyTarget };
-      const d = await api("/checkout", { method: "POST", body: JSON.stringify(body) });
+      const d = await api("/checkout", { method: "POST", body: JSON.stringify({ kind: "buy", track_id: buyTarget }) });
       msgEl.textContent = "Opening secure payment in a new tab…";
       const w = window.open(d.authorization_url, "_blank");
       if (!w) location.href = d.authorization_url;
     } catch (e) { msgEl.textContent = e.message; msgEl.className = "feedback bad"; }
   }
-  $("tipPay").addEventListener("click", () => { const v = parseInt($("tipAmount").value, 10); if (isNaN(v) || v < 100) { $("tipMsg").textContent = "Enter at least 100 naira."; $("tipMsg").className = "feedback bad"; return; } doCheckout("tip", $("tipMsg")); });
-  $("buyPay").addEventListener("click", () => doCheckout("buy", $("buyMsg")));
+  $("buyPay").addEventListener("click", () => doCheckout($("buyMsg")));
 
   // ---------- studio ----------
   async function openStudio() {
@@ -247,10 +314,15 @@
       $("stStage").value = (me.artist && me.artist.stage_name) || "";
       $("stGenre").value = (me.artist && me.artist.genre) || "";
       $("stBio").value = (me.artist && me.artist.bio) || "";
-      $("stTips").textContent = fmtN(d.tips.gross);
+      $("stGifts").textContent = fmtN(d.tips.gross);
       $("stSales").textContent = fmtN(d.sales.gross);
       $("stNet").textContent = fmtN(d.tips.net + d.sales.net);
       $("stPlays").textContent = String(d.total_plays);
+      if (d.gifts && d.gifts.length) {
+        $("stGiftList").innerHTML = d.gifts.map((g) => `<span>${IC("gift")} ${esc(g.gift_name || "Offering")} · ${fmtN(g.amount_ngn)}</span>`).join(" · ");
+      } else {
+        $("stGiftList").textContent = "No gifts yet. Share your artist page with your listeners.";
+      }
       $("stTracks").innerHTML = d.tracks.map((t) => `
         <div class="track" data-id="${t.id}" data-title="${esc(t.title)}" data-artist="${esc(me.artist ? me.artist.stage_name : me.user.display_name)}" data-cover="${t.has_cover ? t.id : ""}" data-artist-id="${me.user.id}">
           ${thumb(t, "t-cover")}
@@ -327,9 +399,9 @@
     try {
       const d = await api(`/pay/verify?ref=${encodeURIComponent(ref)}`);
       if (d.ok) {
-        toast(d.kind === "buy" ? "Payment confirmed. The song is yours — thank you for supporting the artist." : "Tip sent. Thank you for supporting the artist.");
+        toast(d.kind === "buy" ? "Payment confirmed. The song is yours — thank you for supporting the artist." : "Gift sent. Thank you for supporting the artist.");
         $("buyModal").classList.add("hidden");
-        $("tipModal").classList.add("hidden");
+        $("giftModal").classList.add("hidden");
         history.replaceState(null, "", location.pathname);
         if (d.kind === "buy" && d.track_id) {
           // mark track purchasable: re-render home with a download button via a quick reload of state

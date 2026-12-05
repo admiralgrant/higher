@@ -11,6 +11,7 @@
   let current = null;     // {track, artistName, cover}
   const audio = new Audio();
   audio.preload = "metadata";
+  let audioCtx = null; // Web Audio context (recording, polish, preview)
 
   // ---------- svg icons ----------
   const ICON_PATHS = {
@@ -337,6 +338,258 @@
       } else toast("Payment not confirmed yet. If you paid, give it a minute and refresh.");
     } catch (e) { toast(e.message); }
   }
+
+  // ---------- record & polish ----------
+  let recStream = null, recMedia = null, recChunks = [], recTimer = null;
+  let workBuffer = null, workName = "";
+  let autoFlag = false;
+  let previewNodes = null;
+
+  function decodeBlob(buf) {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    return new Promise((res, rej) => {
+      audioCtx.decodeAudioData(buf, res, () => rej(new Error("Couldn't read that audio. Try MP3, M4A or WAV.")));
+    });
+  }
+  function polishSettings() {
+    return {
+      vol: Number($("ctlVol").value) / 100,
+      bass: Number($("ctlBass").value),
+      mid: Number($("ctlMid").value),
+      treb: Number($("ctlTreb").value),
+      reverb: Number($("ctlRev").value) / 100,
+      fadeIn: Number($("ctlFi").value),
+      fadeOut: Number($("ctlFo").value),
+    };
+  }
+  function setWorkBuffer(buf, name) {
+    workBuffer = buf;
+    workName = name;
+    autoFlag = false;
+    $("polishControls").classList.remove("hidden");
+    $("recWave").classList.remove("hidden");
+    drawRecWave();
+    $("ctlVol").value = 100; $("ctlBass").value = 0; $("ctlMid").value = 0; $("ctlTreb").value = 0; $("ctlRev").value = 0;
+    $("ctlFi").value = "2"; $("ctlFo").value = "6";
+    $("polTitle").value = name;
+    $("polGenre").value = "Spoken Word";
+    $("polPrice").value = "";
+  }
+  const rcv = $("recWave"), rcctx = rcv.getContext("2d");
+  function drawRecWave() {
+    if (!workBuffer) return;
+    const w = rcv.clientWidth || 600, h = rcv.height;
+    rcctx.clearRect(0, 0, w, h);
+    const ch = workBuffer.getChannelData(0);
+    const step = Math.max(1, Math.floor(ch.length / w));
+    const mid = h / 2;
+    rcctx.fillStyle = "rgba(124,58,237,0.55)";
+    for (let x = 0; x < w; x++) {
+      let max = 0;
+      for (let i = x * step; i < (x + 1) * step; i += 8) { const v = Math.abs(ch[i] || 0); if (v > max) max = v; }
+      const a = Math.min(1, max) * (h / 2 - 4);
+      rcctx.fillRect(x, mid - a, 1, a * 2 || 1);
+    }
+  }
+  window.addEventListener("resize", () => { if (workBuffer) drawRecWave(); });
+  document.querySelectorAll("#polishControls input[type=range]").forEach((r) => r.addEventListener("input", () => {
+    $("volVal").textContent = Math.round(Number($("ctlVol").value)) + "%";
+    $("bassVal").textContent = (Number($("ctlBass").value) > 0 ? "+" : "") + $("ctlBass").value;
+    $("midVal").textContent = (Number($("ctlMid").value) > 0 ? "+" : "") + $("ctlMid").value;
+    $("trebVal").textContent = (Number($("ctlTreb").value) > 0 ? "+" : "") + $("ctlTreb").value;
+    $("revVal").textContent = $("ctlRev").value + "%";
+    $("fiVal").textContent = Number($("ctlFi").value).toFixed(1) + "s";
+    $("foVal").textContent = Number($("ctlFo").value).toFixed(1) + "s";
+  }));
+
+  // recorder
+  $("recBtn").addEventListener("click", async () => {
+    $("recMsg").textContent = "";
+    try {
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      $("recMsg").textContent = "Microphone access was blocked. Allow the mic for this site in your browser, then try again.";
+      $("recMsg").className = "feedback bad";
+      return;
+    }
+    const mime = MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
+    recMedia = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+    recChunks = [];
+    recMedia.ondataavailable = (e) => { if (e.data.size) recChunks.push(e.data); };
+    recMedia.onstop = async () => {
+      recStream.getTracks().forEach((t) => t.stop());
+      clearInterval(recTimer);
+      try {
+        const blob = new Blob(recChunks, { type: recMedia.mimeType || "audio/webm" });
+        const decoded = await decodeBlob(await blob.arrayBuffer());
+        if (decoded.duration < 1) throw new Error("That recording was too short.");
+        setWorkBuffer(decoded, "voice-recording-" + new Date().toISOString().slice(5, 16).replace(/[-T:]/g, ""));
+        $("recMsg").textContent = "Recorded " + Math.round(decoded.duration) + " seconds. Polish it below, or upload as is.";
+        $("recMsg").className = "feedback good";
+      } catch (e) {
+        $("recMsg").textContent = "Couldn't load the recording: " + e.message;
+        $("recMsg").className = "feedback bad";
+      }
+    };
+    recMedia.start();
+    $("recBtn").classList.add("hidden");
+    $("recStop").classList.remove("hidden");
+    let sec = 0;
+    $("recTime").textContent = "Recording… 0:00";
+    recTimer = setInterval(() => {
+      sec++;
+      $("recTime").textContent = "Recording… " + String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+    }, 1000);
+  });
+  $("recStop").addEventListener("click", () => {
+    if (recMedia && recMedia.state !== "inactive") recMedia.stop();
+    $("recStop").classList.add("hidden");
+    $("recBtn").classList.remove("hidden");
+    $("recTime").textContent = "";
+  });
+  $("polishFile").addEventListener("change", async () => {
+    const f = $("polishFile").files[0];
+    if (!f) return;
+    try {
+      const decoded = await decodeBlob(await f.arrayBuffer());
+      setWorkBuffer(decoded, f.name.replace(/\.[^.]+$/, ""));
+      $("recMsg").textContent = "Loaded " + f.name + ". Polish it below, or upload as is.";
+      $("recMsg").className = "feedback good";
+    } catch (e) { $("recMsg").textContent = e.message; $("recMsg").className = "feedback bad"; }
+  });
+
+  // ---- polish engine ----
+  function impulseResponse(ctx, seconds, decay) {
+    const sr = ctx.sampleRate;
+    const len = Math.floor(sr * seconds);
+    const buf = ctx.createBuffer(1, len, sr);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    return buf;
+  }
+  function chain(ctx, src, s, auto) {
+    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = auto ? 90 : 60;
+    const bass = ctx.createBiquadFilter(); bass.type = "lowshelf"; bass.frequency.value = 250; bass.gain.value = s.bass;
+    const mid = ctx.createBiquadFilter(); mid.type = "peaking"; mid.frequency.value = 1400; mid.Q.value = 0.8; mid.gain.value = s.mid;
+    const treb = ctx.createBiquadFilter(); treb.type = "highshelf"; treb.frequency.value = 6500; treb.gain.value = s.treb + (auto ? 2 : 0);
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = auto ? -22 : -18;
+    comp.ratio.value = auto ? 3.5 : 2.5;
+    comp.attack.value = 0.005; comp.release.value = 0.2; comp.knee.value = 12;
+    const g = ctx.createGain();
+    const L = workBuffer.duration;
+    const vol = s.vol * (auto ? 1.6 : 1);
+    const fi = Math.min(s.fadeIn, L / 2), fo = Math.min(s.fadeOut, L / 2);
+    g.gain.setValueAtTime(0.0001, 0);
+    g.gain.linearRampToValueAtTime(vol, fi);
+    g.gain.setValueAtTime(vol, Math.max(fi, L - fo));
+    g.gain.linearRampToValueAtTime(0.0001, L);
+    let out = g;
+    if (s.reverb > 0) {
+      const conv = ctx.createConvolver();
+      conv.buffer = impulseResponse(ctx, 1.8, 2.8);
+      const wet = ctx.createGain(); wet.gain.value = s.reverb;
+      const dry = ctx.createGain(); dry.gain.value = 1;
+      comp.connect(dry).connect(g);
+      comp.connect(conv).connect(wet).connect(g);
+    } else {
+      comp.connect(g);
+    }
+    src.connect(hp); hp.connect(bass); bass.connect(mid); mid.connect(treb); treb.connect(comp);
+    return out;
+  }
+  function renderProcessed(s, auto) {
+    const sr = 44100;
+    const tail = s.reverb > 0 ? 1.5 : 0.1;
+    const frames = Math.round((workBuffer.duration + tail) * sr);
+    const off = new OfflineAudioContext(1, frames, sr);
+    const src = off.createBufferSource();
+    src.buffer = workBuffer;
+    chain(off, src, s, auto).connect(off.destination);
+    src.start(0);
+    return off.startRendering().then((buf) => {
+      const ch = buf.getChannelData(0);
+      let peak = 0;
+      for (let i = 0; i < ch.length; i++) peak = Math.max(peak, Math.abs(ch[i]));
+      const target = Math.pow(10, -1 / 20);
+      if (peak > 0 && peak < target) {
+        const k = target / peak;
+        for (let i = 0; i < ch.length; i++) ch[i] *= k;
+      }
+      return buf;
+    });
+  }
+  function encodeWav(buf) {
+    const sr = buf.sampleRate, frames = buf.length, bytes = 44 + frames * 2;
+    const out = new DataView(new ArrayBuffer(bytes));
+    const ws = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
+    ws(0, "RIFF"); out.setUint32(4, bytes - 8, true); ws(8, "WAVE"); ws(12, "fmt ");
+    out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+    out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+    ws(36, "data"); out.setUint32(40, frames * 2, true);
+    const ch = buf.getChannelData(0);
+    let o = 44;
+    for (let i = 0; i < frames; i++) {
+      const v = Math.max(-1, Math.min(1, ch[i]));
+      out.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+      o += 2;
+    }
+    return new Uint8Array(out.buffer);
+  }
+  // auto-polish: apply a tasteful preset, then the artist can preview or upload
+  $("autoPolish").addEventListener("click", () => {
+    if (!workBuffer) { $("recMsg").textContent = "Record something or choose a file first."; $("recMsg").className = "feedback bad"; return; }
+    $("ctlVol").value = 130; $("ctlBass").value = 1; $("ctlMid").value = 2; $("ctlTreb").value = 2; $("ctlRev").value = 14;
+    $("ctlFi").value = "2"; $("ctlFo").value = "6";
+    document.querySelectorAll("#polishControls input[type=range]").forEach((r) => r.dispatchEvent(new Event("input")));
+    autoFlag = true;
+    $("polMsg").textContent = "Auto-polish applied: noise cleaned, sound balanced, loudness lifted. Preview it, or upload.";
+    $("polMsg").className = "feedback good";
+  });
+  function stopPreview() {
+    if (previewNodes) {
+      try { previewNodes.src.stop(); } catch (e) {}
+      previewNodes = null;
+    }
+    $("polishPreview").textContent = "Preview";
+    $("polishStop").classList.add("hidden");
+  }
+  $("polishPreview").addEventListener("click", () => {
+    if (!workBuffer) { $("recMsg").textContent = "Record something or choose a file first."; $("recMsg").className = "feedback bad"; return; }
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    stopPreview();
+    const src = audioCtx.createBufferSource();
+    src.buffer = workBuffer;
+    chain(audioCtx, src, polishSettings(), autoFlag).connect(audioCtx.destination);
+    src.start(0);
+    previewNodes = { src };
+    $("polishPreview").textContent = "Playing…";
+    $("polishStop").classList.remove("hidden");
+    src.onended = () => { previewNodes = null; $("polishPreview").textContent = "Preview"; $("polishStop").classList.add("hidden"); };
+  });
+  $("polishStop").addEventListener("click", stopPreview);
+  $("polUpload").addEventListener("click", async () => {
+    $("polMsg").textContent = "";
+    if (!workBuffer) { $("polMsg").textContent = "Nothing to upload yet."; $("polMsg").className = "feedback bad"; return; }
+    const title = $("polTitle").value.trim();
+    if (!title) { $("polMsg").textContent = "Give the track a title."; $("polMsg").className = "feedback bad"; return; }
+    try {
+      $("polUpload").disabled = true;
+      $("polMsg").textContent = "Polishing and uploading…";
+      const rendered = await renderProcessed(polishSettings(), autoFlag);
+      const wav = encodeWav(rendered);
+      const params = new URLSearchParams({ title, genre: $("polGenre").value.trim(), price: $("polPrice").value || "0", ext: ".wav" });
+      const resp = await fetch(`${LIVE}/tracks/upload?${params}`, { method: "POST", headers: { Authorization: "Bearer " + token }, body: wav.buffer });
+      const d = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(d.error || "Upload failed");
+      $("polMsg").textContent = "Track is live on Higher!";
+      $("polMsg").className = "feedback good";
+      $("polTitle").value = "";
+      openStudio();
+      loadHome();
+    } catch (e) { $("polMsg").textContent = e.message; $("polMsg").className = "feedback bad"; } finally { $("polUpload").disabled = false; }
+  });
 
   // ---------- boot ----------
   (async () => {

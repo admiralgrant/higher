@@ -114,8 +114,8 @@
     </div>
     <div class="panel">
       <h3>Upload a song</h3>
-      <input id="upTitle" placeholder="Song title" />
-      <input id="upGenre" placeholder="Genre" />
+      <input id="upTitle" placeholder="Title" />
+      <input id="upGenre" placeholder="Genre" list="genreList" />
       <input id="upPrice" type="number" min="0" max="100000" placeholder="Download price in naira (0 = free)" />
       <label class="ghost-btn file-btn">Choose audio (MP3, M4A, WAV)<input id="upAudio" type="file" accept="audio/*" hidden /></label>
       <span id="upAudioName" class="muted small"></span>
@@ -124,6 +124,48 @@
       <button id="upBtn" class="gold-btn">Upload song</button>
       <p id="upMsg" class="feedback"></p>
     </div>
+    <div class="panel">
+      <h3>Record &amp; polish</h3>
+      <p class="muted small">Record straight from your phone, or polish a file you already have. Auto-polish cleans background noise, balances the sound and lifts the loudness. Fine-tune with the controls, then upload straight to Higher.</p>
+      <div class="row">
+        <button id="recBtn" class="gold-btn">Start recording</button>
+        <button id="recStop" class="ghost-btn hidden">Stop recording</button>
+        <label class="ghost-btn file-btn">Polish a file<input id="polishFile" type="file" accept="audio/*" hidden /></label>
+      </div>
+      <span id="recTime" class="muted small"></span>
+      <p id="recMsg" class="feedback"></p>
+      <canvas id="recWave" height="90" class="hidden"></canvas>
+      <div id="polishControls" class="hidden">
+        <div class="ctl"><label>Volume <b id="volVal">100%</b></label><input type="range" id="ctlVol" min="50" max="200" value="100" /></div>
+        <div class="ctl"><label>Bass <b id="bassVal">0</b></label><input type="range" id="ctlBass" min="-12" max="12" value="0" /></div>
+        <div class="ctl"><label>Mid <b id="midVal">0</b></label><input type="range" id="ctlMid" min="-12" max="12" value="0" /></div>
+        <div class="ctl"><label>Treble <b id="trebVal">0</b></label><input type="range" id="ctlTreb" min="-12" max="12" value="0" /></div>
+        <div class="ctl"><label>Reverb <b id="revVal">0%</b></label><input type="range" id="ctlRev" min="0" max="60" value="0" /></div>
+        <div class="ctl-row">
+          <div class="ctl"><label>Fade in <b id="fiVal">0.2s</b></label><input type="range" id="ctlFi" min="0" max="3" step="0.1" value="0.2" /></div>
+          <div class="ctl"><label>Fade out <b id="foVal">0.6s</b></label><input type="range" id="ctlFo" min="0" max="3" step="0.1" value="0.6" /></div>
+        </div>
+        <div class="row">
+          <button id="autoPolish" class="gold-btn">Auto-polish</button>
+          <button id="polishPreview" class="ghost-btn">Preview</button>
+          <button id="polishStop" class="ghost-btn hidden">Stop</button>
+        </div>
+        <input id="polTitle" placeholder="Title for this track" />
+        <input id="polGenre" placeholder="Genre" list="genreList" />
+        <input id="polPrice" type="number" min="0" max="100000" placeholder="Download price in naira (0 = free)" />
+        <button id="polUpload" class="gold-btn">Upload polished track</button>
+        <p id="polMsg" class="feedback"></p>
+      </div>
+    </div>
+    <datalist id="genreList">
+      <option value="Gospel"></option>
+      <option value="Worship"></option>
+      <option value="Spoken Word"></option>
+      <option value="Poetry"></option>
+      <option value="Sermon"></option>
+      <option value="Afro-Gospel"></option>
+      <option value="Hymn"></option>
+    </datalist>
     <div class="panel">
       <h3>Your songs</h3>
       <div id="stTracks" class="track-list"></div>
@@ -135,11 +177,12 @@
   <section id="about" class="screen hidden">
     <button class="back" data-back="home">Back</button>
     <p class="eyebrow">Higher</p>
-    <h2>How it works</h2>
+    <h2>What we're building</h2>
     <div class="panel">
-      <p class="muted">Higher is the home for gospel and Christian music. Artists upload their songs for free. Fans stream for free.</p>
-      <p class="muted">When a fan tips an artist or buys a track, the artist keeps <b>80%</b> and Higher keeps 20% to run the platform and pay its bills.</p>
-      <p class="muted">Your money goes directly from you to the artist through Paystack. Higher never holds your funds.</p>
+      <p class="muted">Higher is the home for gospel and Christian music — and for spoken-word artists, poets and ministers whose words deserve a stage.</p>
+      <p class="muted">Most artists never see a studio. So Higher is built so you don't need one: record straight from your phone, let the app clean up the noise, balance the sound and lift the loudness, and share your work with the world in minutes.</p>
+      <p class="muted">Artists upload for free. Fans stream for free. When a fan tips an artist or buys a track, the artist keeps <b>80%</b> and Higher keeps 20% to run the platform. Money flows directly from fan to artist through Paystack — Higher never holds anyone's funds.</p>
+      <p class="muted">Every listen, every tip and every sale goes straight back into the voices carrying the word.</p>
     </div>
   </section>
 
